@@ -16,6 +16,17 @@ A one-page ledger and balance sheet for cash-flow board game players, built for 
 
 - `index.html`: the whole app (HTML, CSS and JavaScript in one file)
 
+## Android app (APK)
+
+`PlayerLedger.apk` is a real Android app that runs fully offline (no browser, no internet permission).
+
+Install on a tablet:
+1. On the tablet, open https://github.com/fadzuli-wahab/CashflowGameApp/raw/main/PlayerLedger.apk to download it (or copy the file over by USB / Google Drive).
+2. Tap the downloaded file. Allow "Install unknown apps" for Chrome or Files when Android asks.
+3. Tap Install. "Player Ledger" appears in the app list.
+
+To rebuild after changing `index.html`: run `android\build-apk.ps1` (needs Java 21, Gradle and the Android SDK in `C:\Users\PROLIVE\android-build`). Card scanning is hidden in the app because it needs Claude online.
+
 ## Running it
 
 - **On claude.ai (full features):** the published artifact supports card scanning (Claude reads the photo) and presets that sync across devices signed in to the same Claude account.
