@@ -25,7 +25,9 @@ Install on a tablet:
 2. Tap the downloaded file. Allow "Install unknown apps" for Chrome or Files when Android asks.
 3. Tap Install. "Player Ledger" appears in the app list.
 
-To rebuild after changing `index.html`: run `android\build-apk.ps1` (needs Java 21, Gradle and the Android SDK in `C:\Users\PROLIVE\android-build`). Card scanning is hidden in the app because it needs Claude online.
+**Scan a card** in the app uses the tablet's camera (or gallery) and Google ML Kit's on-device text recognition, so it works offline. The page matches each label on the card to its number; always check the result against the card.
+
+To rebuild after changing `index.html`: run `android\build-apk.ps1` (needs Java 21, Gradle and the Android SDK in `C:\Users\PROLIVE\android-build`; build output goes to `C:\Users\PROLIVE\android-build\out`, outside OneDrive).
 
 ## Running it
 

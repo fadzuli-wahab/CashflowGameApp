@@ -228,6 +228,62 @@ async function shrink(file){
 const SCAN_KEYS={prof:'profession',salary:'salary',cash:'savings',tax:'taxes',oth:'otherExpenses',kidCost:'perChildExpense',
   p_mort:'homeMortgagePayment',b_mort:'homeMortgageBalance',p_school:'schoolLoanPayment',b_school:'schoolLoanBalance',p_car:'carLoanPayment',b_car:'carLoanBalance',
   p_card:'creditCardPayment',b_card:'creditCardBalance',p_retail:'retailPayment',b_retail:'retailDebtBalance'};
+/* In the Android app: the camera + on-device text reader return each line with its position. */
+function parseCard(data){
+  const lines=(data&&data.lines||[]).map(l=>({...l,t:String(l.t||'').trim()})).filter(l=>l.t);
+  const fixO=s=>s.replace(/(?<=\d)[oO]|[oO](?=\d)/g,'0').replace(/(?<=\d)[lI]|[lI](?=\d)/g,'1');
+  const isNum=s=>/^\s*\$?\s*\d[\d,.\s]*$/.test(fixO(s).replace(/^\s*[sS](?=\s*\d)/,'$'));
+  const toNum=s=>{const m=fixO(s).match(/\d{1,3}(?:[,.\s]\d{3})+|\d+/);return m?parseInt(m[0].replace(/[,.\s]/g,''),10):null};
+  const nums=lines.filter(l=>isNum(l.t)),cy=l=>l.y+l.h/2;
+  const valueOf=l=>{
+    if(!isNum(l.t)){const m=fixO(l.t).match(/\$\s*\d[\d,.\s]*|\d{1,3}(?:,\d{3})+|\d{2,}/);if(m)return toNum(m[0])}
+    let best=null,bd=Infinity;
+    for(const n of nums){if(Math.abs(cy(n)-cy(l))>Math.max(l.h,n.h)*.75||n.x<l.x+l.w*.5)continue;const d=Math.abs(n.x-(l.x+l.w));if(d<bd){bd=d;best=n}}
+    return best?toNum(best.t):null;
+  };
+  const head=lines.find(l=>/liabilit/i.test(l.t)),headY=head?cy(head):null;
+  const out={},debts={mort:[],school:[],car:[],card:[],retail:[]};
+  const set=(k,v)=>{if(v!=null&&out[k]==null)out[k]=v};
+  for(const l of lines){
+    const t=l.t.toLowerCase();if(isNum(l.t)||/total|cash\s*flow|passive|net\s*worth/.test(t))continue;
+    const v=valueOf(l);
+    if(/salary/.test(t))set('salary',v);
+    else if(/tax/.test(t))set('taxes',v);
+    else if(/child/.test(t))set('perChildExpense',v);
+    else if(/other/.test(t))set('otherExpenses',v);
+    else if(/saving/.test(t))set('savings',v);
+    else{const k=/mortgage/.test(t)?'mort':/school|student/.test(t)?'school':/credit|card/.test(t)?'card':/\bcar\b|car\s*loan|auto/.test(t)?'car':/retail/.test(t)?'retail':null;
+      if(k&&v!=null)debts[k].push({v,pay:/payment|pmt|pay\b/.test(t),below:headY!=null&&cy(l)>headY})}
+  }
+  const names={mort:['homeMortgagePayment','homeMortgageBalance'],school:['schoolLoanPayment','schoolLoanBalance'],car:['carLoanPayment','carLoanBalance'],card:['creditCardPayment','creditCardBalance'],retail:['retailPayment','retailDebtBalance']};
+  for(const [k,list] of Object.entries(debts)){
+    const [pk,bk]=names[k];if(!list.length)continue;
+    let pay=list.find(x=>x.pay&&!x.below),bal=list.find(x=>x.below&&!x.pay);
+    if(!pay&&!bal&&list.length>1){const s=[...list].sort((a,b)=>a.v-b.v);pay=s[0];bal=s[s.length-1]}
+    else if(list.length>1){pay=pay||list.find(x=>x!==bal);bal=bal||list.find(x=>x!==pay)}
+    else if(!pay&&!bal){(list[0].v>=2000?(bal=list[0]):(pay=list[0]))}
+    if(pay)out[pk]=pay.v;if(bal)out[bk]=bal.v;
+  }
+  const skip=/income|expense|asset|liabilit|profession|player|goal|auditor|name|salary|tax|mortgage|loan|credit|card|retail|child|saving|other|total|cash|payment|debt|bank/i;
+  const top=[...lines].sort((a,b)=>a.y-b.y).find(l=>!isNum(l.t)&&/[a-z]{3}/i.test(l.t)&&!skip.test(l.t)&&l.t.length<=30);
+  const pl=lines.find(l=>/profession/i.test(l.t)&&l.t.replace(/profession\s*:?/i,'').trim().length>2);
+  out.profession=pl?pl.t.replace(/profession\s*:?/i,'').trim():top?top.t:null;
+  for(const k of Object.values(SCAN_KEYS))if(!(k in out))out[k]=null;
+  return out;
+}
+let scanResolve=null;
+window.onCardText=(data,err)=>{const r=scanResolve;scanResolve=null;if(r)r({data,err})};
+async function scanCardNative(msg){
+  msg.textContent='Take a photo of the card, or pick one from the gallery.';
+  const {data,err}=await new Promise(res=>{scanResolve=res;try{window.AndroidScan.scan()}catch(e){scanResolve=null;res({data:null,err:'The camera could not be opened.'})}});
+  if(err==='cancel'){msg.textContent='';return null}
+  if(err||!data){msg.textContent=err||'The card could not be read.';return null}
+  if(!data.lines||!data.lines.length){msg.textContent='No text was found. Try a sharper, straight-on photo in good light.';return null}
+  const r=parseCard(data);
+  const found=Object.values(r).filter(v=>v!=null).length;
+  msg.textContent=found<3?'Only a little of the card could be read. Try again closer and straight-on, or type the rest.':'Card read. Check the numbers against the card before you start.';
+  return r;
+}
 async function scanCard(file,msg){
   const cl=window.claude,sample=cl&&cl.use?await cl.use('sample'):null;
   if(!sample){msg.textContent='Card reading is not available here. Open the app at its claude.ai link while signed in.';return null}
@@ -314,12 +370,13 @@ const A={
       $('#pre').addEventListener('change',e=>{const p=presets.find(x=>x.id===e.target.value);if(p){fill(p.v);$('#f_savep').checked=false;$('#scanmsg').textContent=''}});
       $('#predel').addEventListener('click',async()=>{const id=$('#pre').value;if(!id){$('#scanmsg').textContent='Choose a preset to delete.';return}
         await presetDel(id);$('#pre').querySelector(`option[value="${CSS.escape(id)}"]`)?.remove();$('#pre').value='';$('#scanmsg').textContent='Preset deleted.'});
-      $('#scanb').addEventListener('click',()=>$('#scanf').click());
-      $('#scanf').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;
-        const b=$('#scanb');b.disabled=true;const r=await scanCard(file,$('#scanmsg'));b.disabled=false;if(!r)return;
+      const runScan=async file=>{
+        const b=$('#scanb');b.disabled=true;const r=await (file?scanCard(file,$('#scanmsg')):scanCardNative($('#scanmsg')));b.disabled=false;if(!r)return;
         const o={};for(const [fid,key] of Object.entries(SCAN_KEYS)){const val=r[key];o[fid]=fid==='prof'?(val||''):(val==null?'':Math.round(+val)||0)}
         fill(o);$('#f_savep').checked=true;
-        const miss=Object.entries(SCAN_KEYS).filter(([fid,key])=>r[key]==null).length;if(miss)$('#scanmsg').textContent+=` ${miss} line${miss>1?'s':''} could not be read and are left blank.`});
+        const miss=Object.entries(SCAN_KEYS).filter(([fid,key])=>r[key]==null).length;if(miss)$('#scanmsg').textContent+=` ${miss} line${miss>1?'s':''} could not be read and are left blank.`};
+      $('#scanb').addEventListener('click',()=>window.AndroidScan?runScan(null):$('#scanf').click());
+      $('#scanf').addEventListener('change',e=>{const file=e.target.files[0];e.target.value='';if(file)runScan(file)});
     },
     submit:v=>{if(!v.salary)return 'Enter the salary.';
       if(v.savep){if(!v.prof)return 'Enter the profession name to save it as a preset.';const pv={};for(const fid of Object.keys(SCAN_KEYS))pv[fid]=v[fid];presetPut({id:uid(),kind:'prof',label:v.prof,v:pv})}

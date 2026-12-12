@@ -1,3 +1,8 @@
 plugins {
     id 'com.android.application' version '8.5.2' apply false
 }
+
+// Build output goes outside OneDrive (syncing locks files mid-build).
+allprojects {
+    layout.buildDirectory = new File("C:/Users/PROLIVE/android-build/out/${project.name}")
+}
