@@ -17,7 +17,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,.big{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.05;margin:0}
+h1,h2,h3,.big{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.05;margin:0;font-variant-numeric:lining-nums tabular-nums}
 h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(24px,3vw,30px);margin-bottom:12px}h3{font-size:20px;margin:18px 0 6px}
 .band{padding-block:clamp(22px,3.5vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
@@ -36,10 +36,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .fill{height:100%;background:#fff;border-radius:15px;transition:width .4s}
 .fill.win{background:#ffb703}
 .mmsg{margin:0;font-size:17px}
-.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px 28px;margin-top:clamp(20px,3vw,32px)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;gap:16px 28px;margin-top:clamp(20px,3vw,32px)}
 .figs div span{display:block;font-size:14px;opacity:.85}
-.big{font-size:clamp(30px,4vw,44px)}
+.big{font-size:clamp(28px,3.6vw,42px)}
 .note{font-size:14px;opacity:.85;margin:18px 0 0}
+@media(max-width:560px){.figs{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}}
 .acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .acts button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .acts button.ft{background:#ffb703;border-color:#ffb703;color:#14110f}
@@ -423,7 +424,7 @@ function render(){
     $('#figs').innerHTML=[['Cash',S.cash],['Cash flow day',S.fast.income],['Starting income',S.fast.start]].map(([l,v])=>`<div><span>${l}</span><b class="big">${fmt(v)}</b></div>`).join('');
   }else{const out=p>e&&e>0,pc=e?Math.min(100,p/e*100):0;
     $('#meter').innerHTML=`<div class="mlab"><span>Passive income ${fmt(p)}</span><span>Total expenses ${fmt(e)}</span></div><div class="track" role="img" aria-label="Passive income covers ${Math.round(pc)}% of expenses"><div class="fill${out?' win':''}" style="width:${pc}%"></div></div><p class="mmsg">${S.blank?'Start a new game to fill in your sheet.':out?'Passive income now covers your expenses. You can move to the Fast Track.':`${fmt(e-p)} more passive income a month to get out of the Rat Race (${Math.round(pc)}% there).`}</p>`;
-    $('#figs').innerHTML=[['Cash',S.cash],['Payday',f],['Passive income',p],['Total expenses',e]].map(([l,v])=>`<div><span>${l}</span><b class="big">${fmt(v)}</b></div>`).join('');
+    $('#figs').innerHTML=[['Income',income()],['Passive income',p],['Total expenses',e],['Payday',f],['Cash',S.cash]].map(([l,v])=>`<div><span>${l}</span><b class="big">${fmt(v)}</b></div>`).join('');
   }
   $('#acth').textContent=S.fast?'Fast Track actions':'Actions';
   $('#acts').innerHTML=(S.fast?FAST:RAT).filter(a=>{const c=a.find(x=>typeof x==='function');return !c||c()}).map(a=>`<button type="button" data-a="${a[0]}" class="${typeof a[2]==='string'?a[2]:''}">${a[1]}</button>`).join('');
