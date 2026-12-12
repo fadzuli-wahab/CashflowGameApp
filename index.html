@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Player ledger</title>
+<meta name="claude:search" content="A personal financial statement tracker for cash-flow board game players: income statement, balance sheet and a running cash ledger in one screen. Record paydays, stock and property deals, doodads, loans, children and layoffs, and watch a meter of passive income against total expenses. Scan a profession card photo to fill in a new game, and save professions and dreams as presets. Includes undo, a Fast Track mode and a copyable save code. Also known as a game scoresheet, money tracker or player balance sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--mute:light-dark(#5d6170,#9da1b4);--line:light-dark(#e3e4ea,#262838);--soft:light-dark(#f4f5f8,#161827);--acc:#1d2bd8;--acc2:light-dark(#1d2bd8,#8d96ff);--neg:light-dark(#c4302b,#ff7a73);--hero:light-dark(#1d2bd8,#141a6e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(24px,3vw,30px);margin-bottom:12px}h3{font-size:20px;margin:18px 0 6px}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--hero);color:#fff}
+.top{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end}
+.top p{margin:6px 0 0;opacity:.85}
+.topbtn{display:flex;gap:8px;flex-wrap:wrap}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font:600 15px/1 Inter,system-ui,sans-serif;min-height:48px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--acc2)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #ffb703;outline-offset:2px}
+.hero button{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.35);color:#fff}
+.hero button:disabled{opacity:.4;cursor:default}
+.meter{margin-top:clamp(20px,3vw,36px)}
+.mlab{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-weight:600}
+.track{height:30px;border-radius:15px;background:rgba(255,255,255,.18);margin:10px 0;overflow:hidden}
+.fill{height:100%;background:#fff;border-radius:15px;transition:width .4s}
+.fill.win{background:#ffb703}
+.mmsg{margin:0;font-size:17px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px 28px;margin-top:clamp(20px,3vw,32px)}
+.figs div span{display:block;font-size:14px;opacity:.85}
+.big{font-size:clamp(30px,4vw,44px)}
+.note{font-size:14px;opacity:.85;margin:18px 0 0}
+.acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.acts button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.acts button.ft{background:#ffb703;border-color:#ffb703;color:#14110f}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:clamp(24px,4vw,56px)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:14px;color:var(--mute);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.tot td{font-weight:700;border-bottom:2px solid var(--ink)}
+tr.sub td{color:var(--mute);font-size:14px}
+.neg{color:var(--neg)}.pos{color:var(--acc2)}
+.mini{min-height:36px;padding:0 10px;font-size:13px;margin-left:4px}
+.empty{color:var(--mute);font-size:15px;padding:6px 0}
+.flowline{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:16px;padding:14px 16px;background:var(--soft);border-radius:12px}
+.flowline .big{font-size:32px}
+.ltop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:8px}
+input,select,textarea{font:16px Inter,system-ui,sans-serif;width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+#q{max-width:280px}
+dialog{border:0;border-radius:16px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100% - 24px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(8,10,30,.55)}
+dialog form{padding:22px}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin:16px 0}
+label{display:block;font-size:14px;font-weight:600;color:var(--mute)}
+label input,label select{margin-top:4px;color:var(--ink)}
+label.chk{display:flex;gap:10px;align-items:center;grid-column:1/-1;color:var(--ink)}
+label.chk input{width:22px;min-height:22px;margin:0}
+.fnote{margin:6px 0 0;font-size:15px;color:var(--mute)}
+#ferr{color:var(--neg);font-weight:600;min-height:1.2em;margin:0 0 10px}
+.fbtn{display:flex;gap:10px;justify-content:flex-end}
+.fbtn .pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.scanrow{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;padding:12px;background:var(--soft);border-radius:12px}
+.scanrow label{flex:1 1 200px}.scanrow .fnote{flex-basis:100%;margin:0}.scanrow .fnote:empty{display:none}
+.scanrow .pri{background:var(--acc);border-color:var(--acc);color:#fff}button:disabled{opacity:.5}
+.sec{font-size:14px;font-weight:700;color:var(--ink);grid-column:1/-1;margin-top:6px}
+details{margin-top:12px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+textarea{min-height:90px;margin:8px 0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.fill,.toast{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band hero"><div class="wrap">
+  <div class="top">
+    <div><h1>Player ledger</h1><p id="who"></p></div>
+    <div class="topbtn"><button id="undo" type="button">Undo</button><button type="button" data-a="newGame">New game</button></div>
+  </div>
+  <div class="meter" id="meter"></div>
+  <div class="figs" id="figs"></div>
+  <p class="note" id="samp" hidden><button type="button" data-a="newGame" style="background:#fff;color:#1d2bd8;border-color:#fff;margin-right:12px">Start a new game</button>Pick a saved profession, scan your card, or type it in.</p>
+</div></header>
+
+<section class="band"><div class="wrap">
+  <h2 id="acth">Actions</h2>
+  <div class="acts" id="acts"></div>
+</div></section>
+
+<section class="band" style="background:var(--soft)"><div class="wrap cols">
+  <div>
+    <h2>Income statement</h2>
+    <div id="inc"></div>
+  </div>
+  <div>
+    <h2>Balance sheet</h2>
+    <div id="bal"></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <div class="ltop"><h2 style="margin:0">Ledger</h2><input id="q" type="search" placeholder="Search entries" aria-label="Search ledger"></div>
+  <div id="led"></div>
+  <details>
+    <summary>Save code: move this game to another device</summary>
+    <p class="fnote">The game is kept in this browser. To keep a backup or continue elsewhere, copy the code and paste it back in later.</p>
+    <textarea id="code" aria-label="Save code"></textarea>
+    <div class="fbtn" style="justify-content:flex-start"><button type="button" id="copy">Copy code</button><button type="button" id="loadc">Load pasted code</button></div>
+  </details>
+</div></section>
+
+<dialog id="dlg"><form id="frm" novalidate>
+  <h2 id="ftitle"></h2>
+  <p class="fnote" id="fnote"></p>
+  <div class="fg" id="ffields"></div>
+  <p id="ferr"></p>
+  <div class="fbtn"><button type="button" id="fcancel">Cancel</button><button type="submit" class="pri" id="fok">Record</button></div>
+</form></dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>(n<0?'−$':'$')+Math.abs(Math.round(n)).toLocaleString('en-US');
+const fmtP=n=>'$'+(+n).toLocaleString('en-US',{maximumFractionDigits:2});
+const sg=n=>(n>0?'+':'')+fmt(n);
+const uid=()=>Math.random().toString(36).slice(2,9);
+const KEY='player-ledger-v1';
+const LIABS=[['mort','Home mortgage'],['school','School loans'],['car','Car loans'],['card','Credit cards'],['retail','Retail debt']];
+
+function blank(){
+  return {blank:true,name:'',prof:'',dream:'',cash:0,salary:0,kids:0,kidCost:0,bank:0,
+    exp:[{id:'tax',name:'Taxes',amt:0},{id:'oth',name:'Other expenses',amt:0}],
+    liab:LIABS.map(([id,name])=>({id,name,pay:0,bal:0})),stocks:[],props:[],fast:null,log:[]};
+}
+
+let S,undo=[];
+const stockInc=()=>S.stocks.reduce((a,s)=>a+s.shares*(s.inc||0),0);
+const passive=()=>stockInc()+S.props.reduce((a,p)=>a+p.cf,0);
+const bankPay=()=>Math.round(S.bank/10);
+const expTotal=()=>S.exp.reduce((a,e)=>a+e.amt,0)+S.liab.reduce((a,l)=>a+l.pay,0)+bankPay()+S.kids*S.kidCost;
+const income=()=>S.salary+passive();
+const flow=()=>income()-expTotal();
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify({S,undo:undo.slice(-30)}))}catch(e){}}
+let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2200)}
+
+function begin(){undo.push(JSON.stringify(S));if(undo.length>40)undo.shift()}
+function entry(text,amt){delete S.blank;S.cash+=amt;S.log.unshift({ts:Date.now(),text,amt,bal:S.cash})}
+function end(msg){save();render();if(msg)toast(msg)}
+function fund(cost,borrow){
+  const short=cost-S.cash;if(short<=0)return {loan:0};
+  if(!borrow)return {err:`You are ${fmt(short)} short. Tick “Borrow the shortfall” or change the amount.`};
+  return {loan:Math.ceil(short/1000)*1000};
+}
+function takeLoan(n){if(n>0){S.bank+=n;entry(`Bank loan (${fmt(n/10)} a month)`,n)}}
+const borrowF={id:'borrow',label:'Borrow the shortfall from the bank (in $1,000s)',type:'check'};
+
+/* ---------- form dialog ---------- */
+const dlg=$('#dlg');let cur=null;
+function form(o){
+  cur=o;$('#ftitle').textContent=o.title;$('#fnote').textContent=o.note||'';$('#fnote').hidden=!o.note;$('#ferr').textContent='';$('#fok').textContent=o.ok||'Record';
+  $('#ffields').innerHTML=(o.fields||[]).map(f=>{
+    if(f.type==='sec')return `<div class="sec">${esc(f.label)}</div>`;
+    if(f.type==='html')return f.html;
+    if(f.type==='select')return `<label>${esc(f.label)}<select id="f_${f.id}">${f.options.map(([v,t])=>`<option value="${esc(v)}"${v==f.value?' selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+    if(f.type==='check')return `<label class="chk"><input type="checkbox" id="f_${f.id}"${f.value?' checked':''}>${esc(f.label)}</label>`;
+    const num=f.type!=='text';
+    return `<label>${esc(f.label)}<input id="f_${f.id}" type="${num?'number':'text'}"${num?' inputmode="decimal" step="any"':''} value="${esc(f.value??'')}"></label>`;
+  }).join('');
+  try{dlg.showModal()}catch(e){dlg.setAttribute('open','')}
+  if(o.open)o.open();
+  const first=dlg.querySelector('#ffields input,#ffields select');if(first)first.focus();
+}
+$('#frm').addEventListener('submit',e=>{
+  e.preventDefault();if(!cur)return;const v={};
+  for(const f of cur.fields||[]){if(f.type==='sec'||f.type==='html')continue;const el=$('#f_'+f.id);v[f.id]=f.type==='check'?el.checked:f.type==='text'||f.type==='select'?el.value.trim():(parseFloat(el.value)||0)}
+  const err=cur.submit(v);if(err){$('#ferr').textContent=err;return}
+  dlg.close();cur=null;
+});
+$('#fcancel').addEventListener('click',()=>{dlg.close();cur=null});
+
+/* ---------- presets (saved to the Claude account when possible, else this browser) ---------- */
+const PKEY='player-ledger-presets';
+let presets=[],pdb=null,pbase='';
+function presetsLocal(){try{presets=JSON.parse(localStorage.getItem(PKEY)||'[]')}catch(e){presets=[]}}
+function presetsSaveLocal(){try{localStorage.setItem(PKEY,JSON.stringify(presets))}catch(e){}}
+presetsLocal();
+(async()=>{try{
+  const cl=window.claude;if(!cl||!cl.use)return;
+  const [db,user]=await Promise.all([cl.use('db'),cl.use('user')]);if(!db||!user)return;
+  const id=await user.id();if(!id)return;
+  pdb=db;pbase='data/users/'+id+'/lists/presets';
+  const timer=new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),10000));
+  const snap=await Promise.race([db.collection(pbase).get(),timer]);
+  const remote=snap.docs.map(d=>d.data()).filter(p=>p&&p.id);
+  const ids=new Set(remote.map(p=>p.id));
+  for(const p of presets)if(!ids.has(p.id)){remote.push(p);try{await db.doc(pbase+'/'+p.id).set(p)}catch(e){}}
+  presets=remote;presetsSaveLocal();
+}catch(e){pdb=null}})();
+async function presetPut(p){
+  const i=presets.findIndex(x=>x.kind===p.kind&&x.label.toLowerCase()===p.label.toLowerCase());
+  if(i>=0){p.id=presets[i].id;presets[i]=p}else presets.push(p);
+  presetsSaveLocal();if(pdb){try{await pdb.doc(pbase+'/'+p.id).set(p)}catch(e){toast('Saved on this tablet only')}}
+}
+async function presetDel(id){presets=presets.filter(p=>p.id!==id);presetsSaveLocal();if(pdb){try{await pdb.doc(pbase+'/'+id).delete()}catch(e){}}}
+const presetOpts=kind=>presets.filter(p=>p.kind===kind).sort((a,b)=>a.label.localeCompare(b.label)).map(p=>`<option value="${esc(p.id)}">${esc(p.label)}</option>`).join('');
+
+/* ---------- card scan (Claude reads the photo) ---------- */
+async function shrink(file){
+  const img=await createImageBitmap(file),k=Math.min(1,1600/Math.max(img.width,img.height));
+  const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.85));
+}
+const SCAN_KEYS={prof:'profession',salary:'salary',cash:'savings',tax:'taxes',oth:'otherExpenses',kidCost:'perChildExpense',
+  p_mort:'homeMortgagePayment',b_mort:'homeMortgageBalance',p_school:'schoolLoanPayment',b_school:'schoolLoanBalance',p_car:'carLoanPayment',b_car:'carLoanBalance',
+  p_card:'creditCardPayment',b_card:'creditCardBalance',p_retail:'retailPayment',b_retail:'retailDebtBalance'};
+async function scanCard(file,msg){
+  const cl=window.claude,sample=cl&&cl.use?await cl.use('sample'):null;
+  if(!sample){msg.textContent='Card reading is not available here. Open the app at its claude.ai link while signed in.';return null}
+  try{const lim=await sample.limits();if(!lim.images){msg.textContent='Card reading with images is not available on this account.';return null}}catch(e){}
+  msg.textContent='Reading the card…';
+  const blob=await shrink(file);
+  const prompt=`The image is a photo or scan of a profession card from a personal-finance board game that the user owns. Read the figures printed on it.
+Return only a JSON object with these keys: ${Object.values(SCAN_KEYS).join(', ')}.
+"profession" is the job title as text. Every other value is a whole number of dollars with no $ sign or commas. Use 0 for a line that is not on the card and null for one you cannot read. Payments are monthly amounts from the expenses section; balances are from the liabilities section; savings is the starting cash.`;
+  try{const r=await sample.json(prompt,{images:[blob],modelTier:'default'});msg.textContent='Card read. Check the numbers against the card before you start.';return r}
+  catch(e){msg.textContent=e&&e.code==='rate_limited'?'Too many scans just now. Wait a minute and try again.':e&&e.code==='not_granted'?'Card reading was not allowed.':'The card could not be read. Try a sharper, straight-on photo.';return null}
+}
+
+/* ---------- actions ---------- */
+const A={
+  payday(){const f=flow();begin();entry('Payday',f);end(`Payday ${sg(f)}`)},
+  buyStock(){form({title:'Buy stock, fund or CD',fields:[
+    {id:'sym',label:'Symbol',type:'text',value:''},{id:'shares',label:'Shares',value:100},{id:'price',label:'Price per share',value:''},{id:'inc',label:'Monthly income per share (if any)',value:0},borrowF],
+    submit:v=>{const sym=v.sym.toUpperCase();if(!sym)return 'Enter a symbol.';if(v.shares<=0||v.price<=0)return 'Enter shares and price.';
+      const cost=v.shares*v.price,f=fund(cost,v.borrow);if(f.err)return f.err;
+      begin();takeLoan(f.loan);const h=S.stocks.find(s=>s.sym===sym);
+      if(h){h.shares+=v.shares;h.cost+=cost;if(v.inc)h.inc=v.inc}else S.stocks.push({id:uid(),sym,shares:v.shares,cost,inc:v.inc});
+      entry(`Bought ${v.shares.toLocaleString()} ${sym} at ${fmtP(v.price)}`,-cost);end('Shares bought')}})},
+  sellStock(id){if(!S.stocks.length)return toast('No shares to sell');const h=S.stocks.find(s=>s.id===id)||S.stocks[0];
+    form({title:'Sell shares',fields:[{id:'sid',label:'Holding',type:'select',value:h.id,options:S.stocks.map(s=>[s.id,`${s.sym} · ${s.shares.toLocaleString()} shares`])},{id:'shares',label:'Shares to sell',value:h.shares},{id:'price',label:'Sale price per share',value:''}],
+    submit:v=>{const s=S.stocks.find(x=>x.id===v.sid);if(!s)return 'Pick a holding.';if(v.shares<=0||v.shares>s.shares)return `You can sell 1 to ${s.shares.toLocaleString()} shares.`;if(v.price<0)return 'Enter a price.';
+      begin();const basis=s.cost*v.shares/s.shares,gain=v.shares*v.price-basis;s.cost-=basis;s.shares-=v.shares;if(s.shares<=0)S.stocks=S.stocks.filter(x=>x!==s);
+      entry(`Sold ${v.shares.toLocaleString()} ${s.sym} at ${fmtP(v.price)} (gain ${sg(gain)})`,v.shares*v.price);end('Shares sold')}})},
+  split(){if(!S.stocks.length)return toast('No shares held');
+    form({title:'Stock split',fields:[{id:'sid',label:'Holding',type:'select',value:S.stocks[0].id,options:S.stocks.map(s=>[s.id,`${s.sym} · ${s.shares.toLocaleString()} shares`])},{id:'k',label:'Event',type:'select',value:'2',options:[['2','Split: double the shares'],['0.5','Reverse split: halve the shares']]}],
+    submit:v=>{const s=S.stocks.find(x=>x.id===v.sid);begin();const before=s.shares;s.shares=v.k==='2'?s.shares*2:Math.floor(s.shares/2);if(s.inc)s.inc=v.k==='2'?s.inc/2:s.inc*2;
+      if(!s.shares)S.stocks=S.stocks.filter(x=>x!==s);entry(`${v.k==='2'?'Split':'Reverse split'}: ${s.sym} ${before.toLocaleString()} → ${s.shares.toLocaleString()} shares`,0);end('Split recorded')}})},
+  buyProp(){form({title:'Buy real estate or business',fields:[
+    {id:'kind',label:'Type',type:'select',value:'Real estate',options:[['Real estate','Real estate'],['Business','Business'],['Land','Land']]},{id:'name',label:'Description',type:'text',value:''},
+    {id:'cost',label:'Price',value:''},{id:'down',label:'Down payment',value:''},{id:'cf',label:'Monthly cash flow',value:0},{id:'units',label:'Units (for per-unit offers)',value:1},borrowF],
+    submit:v=>{if(!v.name)return 'Describe the asset.';if(v.down<0||v.cost<v.down)return 'Price must be at least the down payment.';
+      const f=fund(v.down,v.borrow);if(f.err)return f.err;begin();takeLoan(f.loan);
+      S.props.push({id:uid(),kind:v.kind,name:v.name,units:Math.max(1,v.units),cost:v.cost,down:v.down,mort:v.cost-v.down,cf:v.cf});
+      entry(`Bought ${v.name}, down payment`,-v.down);end('Asset bought')}})},
+  sellProp(id){if(!S.props.length)return toast('No property or business to sell');const p=S.props.find(x=>x.id===id)||S.props[0];
+    form({title:'Sell real estate or business',note:'The buyer’s money first pays off the mortgage; you keep the rest.',fields:[
+      {id:'pid',label:'Asset',type:'select',value:p.id,options:S.props.map(x=>[x.id,`${x.name} · mortgage ${fmt(x.mort)}`])},
+      {id:'mode',label:'Offer',type:'select',value:'total',options:[['total','Total price'],['unit','Price per unit'],['plus','Price plus amount over cost']]},{id:'amt',label:'Amount',value:''},borrowF],
+    submit:v=>{const x=S.props.find(q=>q.id===v.pid);const price=v.mode==='unit'?v.amt*x.units:v.mode==='plus'?x.cost+v.amt:v.amt;if(price<=0)return 'Enter the offer.';
+      const net=price-x.mort;let f={loan:0};if(net<0){f=fund(-net,v.borrow);if(f.err)return f.err}
+      begin();takeLoan(f.loan);S.props=S.props.filter(q=>q!==x);entry(`Sold ${x.name} for ${fmt(price)} (paid off ${fmt(x.mort)} mortgage)`,net);end('Asset sold')}})},
+  editProp(id){const p=S.props.find(x=>x.id===id);if(!p)return;
+    form({title:'Change '+p.name,note:'For market cards that change an asset’s cash flow, or to correct an entry.',fields:[{id:'name',label:'Description',type:'text',value:p.name},{id:'cf',label:'Monthly cash flow',value:p.cf},{id:'mort',label:'Mortgage or liability',value:p.mort},{id:'units',label:'Units',value:p.units}],
+    submit:v=>{begin();const old=p.cf;Object.assign(p,{name:v.name||p.name,cf:v.cf,mort:v.mort,units:Math.max(1,v.units)});entry(`Changed ${p.name}: cash flow ${fmt(old)} → ${fmt(v.cf)}`,0);end('Asset updated')}})},
+  doodad(){form({title:'Doodad or expense',fields:[{id:'what',label:'What for',type:'text',value:''},{id:'amt',label:'Amount',value:''},borrowF],
+    submit:v=>{if(v.amt<=0)return 'Enter the amount.';const f=fund(v.amt,v.borrow);if(f.err)return f.err;begin();takeLoan(f.loan);entry('Doodad'+(v.what?': '+v.what:''),-v.amt);end('Expense recorded')}})},
+  charity(){const c=Math.round(income()*.1);form({title:'Charity',note:`10% of total income is ${fmt(c)}.`,fields:[{id:'amt',label:'Donation',value:c},borrowF],ok:'Donate',
+    submit:v=>{const f=fund(v.amt,v.borrow);if(f.err)return f.err;begin();takeLoan(f.loan);entry('Charity',-v.amt);end('Charity recorded')}})},
+  baby(){if(S.kids>=3)return toast('Already at 3 children');begin();S.kids++;entry(`Baby: child expense now ${fmt(S.kids*S.kidCost)} a month`,0);end('Congratulations')},
+  downsized(){const e=expTotal();form({title:'Downsized',note:`You pay one month of total expenses: ${fmt(e)}.`,fields:[{id:'amt',label:'Amount',value:e},borrowF],ok:'Pay',
+    submit:v=>{const f=fund(v.amt,v.borrow);if(f.err)return f.err;begin();takeLoan(f.loan);entry('Downsized',-v.amt);end('Downsized recorded')}})},
+  borrow(){form({title:'Take a bank loan',note:'Loans are in $1,000s; each $1,000 adds $100 a month to expenses.',fields:[{id:'amt',label:'Amount',value:1000}],ok:'Borrow',
+    submit:v=>{const n=Math.round(v.amt/1000)*1000;if(n<=0)return 'Enter at least $1,000.';begin();takeLoan(n);end('Loan taken')}})},
+  repay(){if(!S.bank)return toast('No bank loan');form({title:'Repay bank loan',note:`Loan balance ${fmt(S.bank)}. Repay in $1,000s.`,fields:[{id:'amt',label:'Amount',value:Math.min(S.bank,Math.floor(S.cash/1000)*1000)}],ok:'Repay',
+    submit:v=>{const n=Math.min(S.bank,Math.round(v.amt/1000)*1000);if(n<=0)return 'Enter at least $1,000.';if(n>S.cash)return 'Not enough cash.';begin();S.bank-=n;entry(`Repaid bank loan (now ${fmt(S.bank)})`,-n);end('Loan repaid')}})},
+  payoff(id){const ls=S.liab.filter(l=>l.bal>0);if(!ls.length)return toast('No debts left to pay off');const l=ls.find(x=>x.id===id)||ls[0];
+    form({title:'Pay off a debt',note:'Paying the full balance removes its monthly payment.',fields:[{id:'lid',label:'Debt',type:'select',value:l.id,options:ls.map(x=>[x.id,`${x.name} · ${fmt(x.bal)} (${fmt(x.pay)}/mo)`])},borrowF],ok:'Pay off',
+    submit:v=>{const x=S.liab.find(q=>q.id===v.lid);const f=fund(x.bal,v.borrow);if(f.err)return f.err;begin();takeLoan(f.loan);const b=x.bal,pay=x.pay;x.bal=0;x.pay=0;entry(`Paid off ${x.name} (saves ${fmt(pay)} a month)`,-b);end('Debt paid off')}})},
+  cash(){form({title:'Collect or pay cash',note:'For deals with other players, rewards, penalties or corrections.',fields:[{id:'dir',label:'Direction',type:'select',value:'in',options:[['in','Collect'],['out','Pay']]},{id:'amt',label:'Amount',value:''},{id:'what',label:'Note',type:'text',value:''}],
+    submit:v=>{if(v.amt<=0)return 'Enter the amount.';const a=v.dir==='in'?v.amt:-v.amt;begin();entry((v.dir==='in'?'Collected':'Paid')+(v.what?': '+v.what:''),a);end('Recorded')}})},
+  edit(){form({title:'Edit statement',note:'Correct any line. Cash changes are logged.',ok:'Save',fields:[
+    {id:'name',label:'Player',type:'text',value:S.name},{id:'prof',label:'Profession',type:'text',value:S.prof},{id:'dream',label:'Dream',type:'text',value:S.dream},
+    {id:'cash',label:'Cash',value:S.cash},{id:'salary',label:'Salary',value:S.salary},{id:'kidCost',label:'Expense per child',value:S.kidCost},{id:'kids',label:'Children',value:S.kids},{id:'bank',label:'Bank loan balance',value:S.bank},
+    {type:'sec',label:'Expenses'},...S.exp.map(e=>({id:'e_'+e.id,label:e.name,value:e.amt})),
+    {type:'sec',label:'Debts: monthly payment and balance'},...S.liab.flatMap(l=>[{id:'p_'+l.id,label:l.name+' payment',value:l.pay},{id:'b_'+l.id,label:l.name+' balance',value:l.bal}])],
+    submit:v=>{begin();Object.assign(S,{name:v.name,prof:v.prof,dream:v.dream,salary:v.salary,kidCost:v.kidCost,kids:Math.max(0,Math.min(3,Math.round(v.kids))),bank:Math.max(0,v.bank)});
+      S.exp.forEach(e=>e.amt=v['e_'+e.id]);S.liab.forEach(l=>{l.pay=v['p_'+l.id];l.bal=v['b_'+l.id]});entry('Statement edited',v.cash-S.cash);end('Statement saved')}})},
+  newGame(){const has=presets.some(p=>p.kind==='prof');form({title:'New game',note:'Pick a saved profession, scan a card, or type the numbers from your card.',ok:'Start game',fields:[
+    {type:'html',html:`<div class="scanrow"><label>Saved profession<select id="pre"><option value="">${has?'Choose…':'None saved yet'}</option>${presetOpts('prof')}</select></label>
+      <button type="button" id="predel"${has?'':' hidden'}>Delete preset</button>
+      <button type="button" id="scanb" class="pri">Scan a card</button><input type="file" id="scanf" accept="image/*" hidden>
+      <p class="fnote" id="scanmsg" aria-live="polite"></p></div>`},
+    {id:'name',label:'Player',type:'text',value:''},{id:'prof',label:'Profession',type:'text',value:''},{id:'dream',label:'Dream',type:'text',value:''},
+    {id:'salary',label:'Salary',value:''},{id:'cash',label:'Savings (starting cash)',value:''},{id:'tax',label:'Taxes',value:''},{id:'oth',label:'Other expenses',value:''},{id:'kidCost',label:'Expense per child',value:''},
+    {type:'sec',label:'Debts: monthly payment and balance'},...LIABS.flatMap(([k,n])=>[{id:'p_'+k,label:n+' payment',value:''},{id:'b_'+k,label:n+' balance',value:''}]),
+    {id:'savep',label:'Save this profession as a preset',type:'check',value:false}],
+    open(){
+      const fill=o=>{for(const k in o){const el=$('#f_'+k);if(el&&o[k]!=null&&o[k]!=='')el.value=o[k]}};
+      $('#pre').addEventListener('change',e=>{const p=presets.find(x=>x.id===e.target.value);if(p){fill(p.v);$('#f_savep').checked=false;$('#scanmsg').textContent=''}});
+      $('#predel').addEventListener('click',async()=>{const id=$('#pre').value;if(!id){$('#scanmsg').textContent='Choose a preset to delete.';return}
+        await presetDel(id);$('#pre').querySelector(`option[value="${CSS.escape(id)}"]`)?.remove();$('#pre').value='';$('#scanmsg').textContent='Preset deleted.'});
+      $('#scanb').addEventListener('click',()=>$('#scanf').click());
+      $('#scanf').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;
+        const b=$('#scanb');b.disabled=true;const r=await scanCard(file,$('#scanmsg'));b.disabled=false;if(!r)return;
+        const o={};for(const [fid,key] of Object.entries(SCAN_KEYS)){const val=r[key];o[fid]=fid==='prof'?(val||''):(val==null?'':Math.round(+val)||0)}
+        fill(o);$('#f_savep').checked=true;
+        const miss=Object.entries(SCAN_KEYS).filter(([fid,key])=>r[key]==null).length;if(miss)$('#scanmsg').textContent+=` ${miss} line${miss>1?'s':''} could not be read and are left blank.`});
+    },
+    submit:v=>{if(!v.salary)return 'Enter the salary.';
+      if(v.savep){if(!v.prof)return 'Enter the profession name to save it as a preset.';const pv={};for(const fid of Object.keys(SCAN_KEYS))pv[fid]=v[fid];presetPut({id:uid(),kind:'prof',label:v.prof,v:pv})}
+      begin();
+      S={sample:false,name:v.name||'Player',prof:v.prof||'',dream:v.dream||'',cash:0,salary:v.salary,kids:0,kidCost:v.kidCost,bank:0,
+        exp:[{id:'tax',name:'Taxes',amt:v.tax},{id:'oth',name:'Other expenses',amt:v.oth}],
+        liab:LIABS.map(([k,n])=>({id:k,name:n,pay:v['p_'+k],bal:v['b_'+k]})),stocks:[],props:[],fast:null,log:[]};
+      entry('Opening cash',v.cash);end('Game started. Good luck!')}})},
+  fastStart(){const p=passive();form({title:'Move to the Fast Track',note:'Your cash flow day income is usually passive income × 100. Your goal is to add $50,000 a month to it, or buy your dream.',ok:'Move',fields:[
+    {id:'inc',label:'Cash flow day income',value:p*100},{id:'goal',label:'Goal: added monthly cash flow',value:50000}],
+    submit:v=>{begin();S.fast={income:v.inc,start:v.inc,goal:v.goal,dream:false};entry('Moved to the Fast Track',0);end('Welcome to the Fast Track')}})},
+  cfDay(){begin();entry('Cash flow day',S.fast.income);end(`Cash flow day ${sg(S.fast.income)}`)},
+  ftBuy(){form({title:'Buy a Fast Track investment',fields:[{id:'name',label:'Description',type:'text',value:''},{id:'cost',label:'Cost',value:''},{id:'cf',label:'Monthly cash flow added',value:''}],
+    submit:v=>{if(v.cost>S.cash)return 'Not enough cash.';begin();S.fast.income+=v.cf;entry(`Fast Track: ${v.name||'investment'} (+${fmt(v.cf)}/mo)`,-v.cost);end('Investment bought')}})},
+  ftDream(){const has=presets.some(p=>p.kind==='dream'),sd=presets.find(p=>p.kind==='dream'&&S.dream&&p.label.toLowerCase()===S.dream.toLowerCase());
+    form({title:'Buy a dream',note:`You have ${fmt(S.cash)} in cash. Buying your own dream wins the game.`,ok:'Buy it',fields:[
+    ...(has?[{type:'html',html:`<div class="scanrow"><label>Saved dream<select id="pre"><option value="">Choose…</option>${presetOpts('dream')}</select></label></div>`}]:[]),
+    {id:'name',label:'Dream',type:'text',value:S.dream||''},{id:'cost',label:'Cost',value:sd?sd.v.cost:''},
+    {id:'mine',label:'This is my dream (wins the game)',type:'check',value:true},{id:'note',label:'Note (optional)',type:'text',value:''},
+    {id:'savep',label:'Save this dream and cost as a preset',type:'check',value:!sd}],
+    open(){const s=$('#pre');if(s)s.addEventListener('change',e=>{const p=presets.find(x=>x.id===e.target.value);if(p){$('#f_name').value=p.label;$('#f_cost').value=p.v.cost;$('#f_savep').checked=false}})},
+    submit:v=>{if(!v.name)return 'Name the dream.';if(v.cost<=0)return 'Enter the cost.';if(v.cost>S.cash)return `Not enough cash: you are ${fmt(v.cost-S.cash)} short.`;
+      if(v.savep)presetPut({id:uid(),kind:'dream',label:v.name,v:{cost:v.cost}});
+      begin();if(v.mine){S.fast.dream=v.name;if(!S.dream)S.dream=v.name}
+      entry(`Bought ${v.mine?'my dream':'a dream'}: ${v.name}`+(v.note?` (${v.note})`:''),-v.cost);end(v.mine?'Dream bought. You win!':'Dream bought')}})},
+  ftHalf(){const h=Math.ceil(S.cash/2);form({title:'Lose half your cash',note:`Half of ${fmt(S.cash)} is ${fmt(h)}.`,fields:[{id:'what',label:'Reason',type:'text',value:''}],ok:'Pay',
+    submit:v=>{begin();entry('Lost half of cash'+(v.what?': '+v.what:''),-h);end('Recorded')}})},
+};
+
+const RAT=[['payday','Payday','pri'],['buyStock','Buy stock'],['sellStock','Sell stock',()=>S.stocks.length],['split','Split / reverse',()=>S.stocks.length],
+  ['buyProp','Buy property or business'],['sellProp','Sell property or business',()=>S.props.length],['doodad','Doodad'],['charity','Charity'],['baby','Baby',()=>S.kids<3],
+  ['downsized','Downsized'],['borrow','Bank loan'],['repay','Repay loan',()=>S.bank>0],['payoff','Pay off debt',()=>S.liab.some(l=>l.bal>0)],['cash','Collect or pay'],['edit','Edit statement'],
+  ['fastStart','Move to Fast Track','ft',()=>passive()>expTotal()]];
+const FAST=[['cfDay','Cash flow day','pri'],['ftBuy','Buy investment'],['ftDream','Buy dream'],['ftHalf','Lose half cash'],['cash','Collect or pay'],['doodad','Pay expense']];
+
+/* ---------- render ---------- */
+const row=(l,v,cls='',btn='')=>`<tr class="${cls}"><td>${l}${btn}</td><td class="n ${v<0?'neg':''}">${fmt(v)}</td></tr>`;
+function render(){
+  $('#who').textContent=[S.name,S.prof,S.dream&&'Dream: '+S.dream].filter(Boolean).join(' · ');
+  $('#samp').hidden=!S.blank;$('#undo').disabled=!undo.length;if(S.blank)$('#who').textContent='Blank sheet';
+  const p=passive(),e=expTotal(),f=flow();
+  if(S.fast){const added=S.fast.income-S.fast.start,pc=Math.max(0,Math.min(100,added/S.fast.goal*100)),won=added>=S.fast.goal||S.fast.dream;
+    $('#meter').innerHTML=`<div class="mlab"><span>Added cash flow ${fmt(added)}</span><span>Goal ${fmt(S.fast.goal)}</span></div><div class="track"><div class="fill${won?' win':''}" style="width:${won?100:pc}%"></div></div><p class="mmsg">${won?(S.fast.dream?`You bought your dream${typeof S.fast.dream==='string'?': '+esc(S.fast.dream):''}. You have won the game.`:'You reached your cash flow goal. You have won the game.'):fmt(S.fast.goal-added)+' more monthly cash flow to win, or buy your dream.'}</p>`;
+    $('#figs').innerHTML=[['Cash',S.cash],['Cash flow day',S.fast.income],['Starting income',S.fast.start]].map(([l,v])=>`<div><span>${l}</span><b class="big">${fmt(v)}</b></div>`).join('');
+  }else{const out=p>e&&e>0,pc=e?Math.min(100,p/e*100):0;
+    $('#meter').innerHTML=`<div class="mlab"><span>Passive income ${fmt(p)}</span><span>Total expenses ${fmt(e)}</span></div><div class="track" role="img" aria-label="Passive income covers ${Math.round(pc)}% of expenses"><div class="fill${out?' win':''}" style="width:${pc}%"></div></div><p class="mmsg">${S.blank?'Start a new game to fill in your sheet.':out?'Passive income now covers your expenses. You can move to the Fast Track.':`${fmt(e-p)} more passive income a month to get out of the Rat Race (${Math.round(pc)}% there).`}</p>`;
+    $('#figs').innerHTML=[['Cash',S.cash],['Payday',f],['Passive income',p],['Total expenses',e]].map(([l,v])=>`<div><span>${l}</span><b class="big">${fmt(v)}</b></div>`).join('');
+  }
+  $('#acth').textContent=S.fast?'Fast Track actions':'Actions';
+  $('#acts').innerHTML=(S.fast?FAST:RAT).filter(a=>{const c=a.find(x=>typeof x==='function');return !c||c()}).map(a=>`<button type="button" data-a="${a[0]}" class="${typeof a[2]==='string'?a[2]:''}">${a[1]}</button>`).join('');
+
+  const incRows=[...S.stocks.filter(s=>s.inc).map(s=>row(`${esc(s.sym)} dividends/interest`,s.shares*s.inc,'sub')),...S.props.map(x=>row(esc(x.name),x.cf,'sub'))];
+  $('#inc').innerHTML=`<table><thead><tr><th>Income</th><th class="n">Monthly</th></tr></thead><tbody>${row('Salary',S.salary)}${incRows.join('')}${row('Passive income',p)}${row('Total income',income(),'tot')}</tbody></table>
+  <h3>Expenses</h3><table><tbody>${S.exp.map(x=>row(esc(x.name),x.amt)).join('')}${S.liab.filter(l=>l.pay).map(l=>row(esc(l.name)+' payment',l.pay)).join('')}${S.bank?row('Bank loan payment',bankPay()):''}${row(`Children (${S.kids} × ${fmt(S.kidCost)})`,S.kids*S.kidCost)}${row('Total expenses',e,'tot')}</tbody></table>
+  <div class="flowline"><span>Monthly cash flow (payday)</span><b class="big ${f<0?'neg':'pos'}">${fmt(f)}</b></div>`;
+
+  const stocks=S.stocks.length?`<table class="stack"><thead><tr><th>Stock / fund / CD</th><th class="n">Shares</th><th class="n">Cost/share</th><th></th></tr></thead><tbody>${S.stocks.map(s=>`<tr><td>${esc(s.sym)}</td><td class="n">${s.shares.toLocaleString()}</td><td class="n">${fmtP(Math.round(s.cost/s.shares*100)/100)}</td><td class="n"><button class="mini" data-a="sellStock" data-id="${s.id}">Sell</button></td></tr>`).join('')}</tbody></table>`:'<p class="empty">No shares yet.</p>';
+  const props=S.props.length?`<table class="stack"><thead><tr><th>Real estate / business</th><th class="n">Down pay</th><th class="n">Cost</th><th class="n">Cash flow</th><th></th></tr></thead><tbody>${S.props.map(x=>`<tr><td>${esc(x.name)}${x.units>1?` (${x.units} units)`:''}</td><td class="n">${fmt(x.down)}</td><td class="n">${fmt(x.cost)}</td><td class="n">${fmt(x.cf)}</td><td class="n"><button class="mini" data-a="editProp" data-id="${x.id}">Change</button><button class="mini" data-a="sellProp" data-id="${x.id}">Sell</button></td></tr>`).join('')}</tbody></table>`:'<p class="empty">No real estate or business yet.</p>';
+  const debts=S.liab.filter(l=>l.bal>0),totL=debts.reduce((a,l)=>a+l.bal,0)+S.props.reduce((a,x)=>a+x.mort,0)+S.bank;
+  const assetsV=S.cash+S.stocks.reduce((a,s)=>a+s.cost,0)+S.props.reduce((a,x)=>a+x.cost,0);
+  $('#bal').innerHTML=`<h3 style="margin-top:0">Assets</h3><table><tbody>${row('Savings (cash)',S.cash)}</tbody></table>${stocks}${props}
+  <h3>Liabilities</h3><table><tbody>${debts.map(l=>row(esc(l.name),l.bal,'',` <button class="mini" data-a="payoff" data-id="${l.id}">Pay off</button>`)).join('')}${S.props.filter(x=>x.mort).map(x=>row('Mortgage: '+esc(x.name),x.mort)).join('')}${S.bank?row('Bank loan',S.bank,'',' <button class="mini" data-a="repay">Repay</button>'):''}${row('Total liabilities',totL,'tot')}</tbody></table>
+  <div class="flowline"><span>Net worth at cost</span><b class="big ${assetsV-totL<0?'neg':'pos'}">${fmt(assetsV-totL)}</b></div>`;
+  renderLog();
+  try{$('#code').value=btoa(unescape(encodeURIComponent(JSON.stringify(S))))}catch(e){}
+}
+function renderLog(){
+  const q=$('#q').value.trim().toLowerCase(),L=S.log.filter(l=>!q||l.text.toLowerCase().includes(q));
+  const tm=t=>new Date(t).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  $('#led').innerHTML=L.length?`<table class="stack"><thead><tr><th>When</th><th>Entry</th><th class="n">Amount</th><th class="n">Cash</th></tr></thead><tbody>${L.map(l=>`<tr><td>${tm(l.ts)}</td><td>${esc(l.text)}</td><td class="n ${l.amt<0?'neg':l.amt>0?'pos':''}">${l.amt?sg(l.amt):'—'}</td><td class="n">${fmt(l.bal)}</td></tr>`).join('')}</tbody></table>`:`<p class="empty">${S.log.length?'No entries match.':'No entries yet. Every action you take is recorded here.'}</p>`;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&A[b.dataset.a])A[b.dataset.a](b.dataset.id)});
+$('#undo').addEventListener('click',()=>{if(!undo.length)return;const last=S.log[0];S=JSON.parse(undo.pop());save();render();toast('Undone'+(last?': '+last.text:''))});
+$('#q').addEventListener('input',renderLog);
+$('#copy').addEventListener('click',async()=>{const c=$('#code');try{await navigator.clipboard.writeText(c.value);toast('Save code copied')}catch(e){c.select();toast('Select and copy the code')}});
+$('#loadc').addEventListener('click',()=>{try{const s=JSON.parse(decodeURIComponent(escape(atob($('#code').value.trim()))));if(!s.log||!s.liab)throw 0;begin();S=s;save();render();toast('Game loaded')}catch(e){toast('That code could not be read')}});
+
+function start(d){
+  let saved=d&&d.S?d:null;
+  if(!saved){try{saved=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}}
+  if(saved&&saved.S&&!saved.S.sample){S=saved.S;undo=saved.undo||[]}else{S=blank();undo=[]}
+  render();
+}
+window.claude?.hot?.snapshot?.(()=>({S,undo:undo.slice(-30)}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
