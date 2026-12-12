@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Player ledger</title>
 <meta name="claude:search" content="A personal financial statement tracker for cash-flow board game players: income statement, balance sheet and a running cash ledger in one screen. Record paydays, stock and property deals, doodads, loans, children and layoffs, and watch a meter of passive income against total expenses. Scan a profession card photo to fill in a new game, and save professions and dreams as presets. Includes undo, a Fast Track mode and a copyable save code. Also known as a game scoresheet, money tracker or player balance sheet.">
+<meta name="theme-color" content="#1d2bd8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -401,6 +405,8 @@ function start(d){
   if(saved&&saved.S&&!saved.S.sample){S=saved.S;undo=saved.undo||[]}else{S=blank();undo=[]}
   render();
 }
+// Installable/offline app: only on the GitHub Pages copy (claude.ai does not allow service workers).
+if('serviceWorker' in navigator&&/github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 window.claude?.hot?.snapshot?.(()=>({S,undo:undo.slice(-30)}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
