@@ -1,4 +1,4 @@
-# Player ledger
+# Cashflow Fadz
 
 A one-page ledger and balance sheet for cash-flow board game players, built for Android tablets.
 
@@ -18,12 +18,12 @@ A one-page ledger and balance sheet for cash-flow board game players, built for 
 
 ## Android app (APK)
 
-`PlayerLedger.apk` is a real Android app that runs fully offline (no browser, no internet permission).
+`PlayerLedger.apk` is a real Android app that runs fully offline (no browser needed).
 
 Install on a tablet:
 1. On the tablet, open https://github.com/fadzuli-wahab/CashflowGameApp/raw/main/PlayerLedger.apk to download it (or copy the file over by USB / Google Drive).
 2. Tap the downloaded file. Allow "Install unknown apps" for Chrome or Files when Android asks.
-3. Tap Install. "Player Ledger" appears in the app list.
+3. Tap Install. "Cashflow Fadz" appears in the app list.
 
 **Scan a card** in the app uses the tablet's camera (or gallery) and Google ML Kit's on-device text recognition, so it works offline. The page matches each label on the card to its number; always check the result against the card.
 

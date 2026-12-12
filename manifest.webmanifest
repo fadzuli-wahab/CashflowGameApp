@@ -1,6 +1,6 @@
 {
-  "name": "Player ledger",
-  "short_name": "Ledger",
+  "name": "Cashflow Fadz",
+  "short_name": "Cashflow Fadz",
   "description": "Ledger and balance sheet for cash-flow board game players.",
   "id": "./",
   "start_url": "./",

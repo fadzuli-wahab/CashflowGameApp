@@ -26,7 +26,7 @@ import org.json.JSONObject;
 
 import java.io.File;
 
-/** Runs the Player Ledger page, stored inside the app, fully offline. */
+/** Runs the Cashflow Fadz page, stored inside the app, fully offline. */
 public class MainActivity extends Activity {
     private static final String START = "file:///android_asset/index.html";
     private static final int REQ_SCAN = 41;
